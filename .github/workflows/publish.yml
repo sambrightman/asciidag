@@ -41,3 +41,32 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+
+  # GitHub keeps its copy of the badge for hours, so clear it once shields.io
+  # has the new version. This is only cosmetic, so give up after ten minutes.
+  refresh-badge:
+    needs: publish
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 12
+    steps:
+      - env:
+          BADGE: https://img.shields.io/pypi/v/asciidag
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          wait_for() {
+            for _ in $(seq 20); do
+              if grep -qF "$2" <<< "$(curl -fsS "$1")"; then return; fi
+              sleep 15
+            done
+            echo "::warning::$1 does not show $2 yet"
+            return 1
+          }
+          # Asking shields.io too early would make it keep the old version
+          wait_for https://pypi.org/pypi/asciidag/json "\"version\":\"${TAG#v}\""
+          wait_for "$BADGE" "<title>pypi: v${TAG#v}</title>"
+          url=$(gh api "repos/$GITHUB_REPOSITORY/readme" -H 'Accept: application/vnd.github.html' |
+            grep -oE '<img[^>]*>' | grep -F "data-canonical-src=\"$BADGE\"" |
+            grep -oE 'https://camo\.githubusercontent\.com/[^"]+')
+          curl -fsS -X PURGE "$url"
