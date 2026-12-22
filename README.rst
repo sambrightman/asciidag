@@ -100,7 +100,7 @@ Output with ``Graph(interleave=True)``:
 .. image:: images/demo-interleave.png?raw=true
    :alt: Demonstration screenshot with interleaved branches
 
-:copyright: © 2016 Sam Brightman
+:copyright: © 2016-2026 Sam Brightman
 :license: GNU General Public License v2.0, see LICENSE for more details.
 
 .. _virtual environment: http://docs.python-guide.org/en/latest/dev/virtualenvs

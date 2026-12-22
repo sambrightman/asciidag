@@ -5,7 +5,5 @@ add setup_requires setuptools version that supports environment specifiers? whee
   v30.3.0? for setup.cfg supporting setup.py options (doubtful)
   v36.2.0? https://github.com/pypa/setuptools/issues/1081
   v38.6.1? https://github.com/pypa/setuptools/issues/1292 broken in 38.6.0
-port new git changes (last done: Git 2.98)/look for forks
-automate releases
 enforce check that README.rst (or any file) is not out-of-date before commit/publish
 remove disable=fixme
