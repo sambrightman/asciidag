@@ -2,8 +2,10 @@
 Changelog
 =========
 
-0.3.0.dev0
-==========
+0.3.0
+=====
+
+:Date: 2026-12-22
 
 * Update to the graph drawing code of Git 2.98: merges are drawn more compactly,
   and nodes without parents are indented if unrelated nodes follow. Use
@@ -11,15 +13,17 @@ Changelog
 * Add ``graph_max_lanes`` to limit the width of the graph.
 * Fix ``KeyError`` when drawing merges with three or more parents (#6, #10).
 * Order nodes like Git does, so that parallel branches are not interleaved.
+  Use ``interleave`` for the previous order.
 * Do not use the color reset code as a color. Custom ``column_colors`` must
   end with a reset code, as before, but it is no longer used as a color.
 * Prefix every line of multi-line items with the graph.
+* Convert items which are not strings, instead of raising an exception.
 * ``first_parent_only`` no longer shows nodes only reachable via other parents.
 * Fix exponential time and recursion errors on large graphs, and raise
   ``ValueError`` for cycles.
 * Remove ``sequence.once()``; ``sequence.walk_nodes()`` has no duplicates.
-* Supported Python versions are 2.7 and 3.3+. Earlier versions were claimed but
-  not tested.
+* Supported Python versions are 2.7 and 3.1+. Python 2.6 and 3.0 were claimed
+  but did not work completely.
 * Tests only need the standard library. Development tools need Python 3.10+.
 
 
