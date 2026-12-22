@@ -10,7 +10,7 @@ import sys
 from enum import Enum
 
 from .color import COLUMN_COLORS_ANSI
-from .sequence import walk_nodes, once, sort_in_topological_order
+from .sequence import walk_nodes, sort_in_topological_order
 
 __all__ = ('Graph',)
 
@@ -133,9 +133,10 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
 
         Args:
             fh (:obj:`file`): file handle to write the ASCII representation to.
-            first_parent_only (:obj:`bool): display graph as if each node only had its first parent.
+            first_parent_only (:obj:`bool`): follow only the first parent of each node.
             use_color (:obj:`bool`): whether to use colored output.
             column_colors (:obj:`list` of :obj:`str`): list of ANSI control sequences to use for each lineage "column".
+                The last entry is not used as a color, but to reset the color after each column.
         """
         self.commit = None
         self.buf = ''
@@ -150,6 +151,8 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
             self.column_colors = COLUMN_COLORS_ANSI
         else:
             self.column_colors = column_colors
+        # Ignore the reset at the end when giving the size
+        self.column_colors_max = len(self.column_colors) - 1
 
         self.num_parents = 0
         self.width = 0
@@ -164,7 +167,7 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
         # Start the column color at the maximum value, since we'll
         # always increment it for the first commit we output.
         # This way we start at 0 for the first commit.
-        self.default_column_color = len(self.column_colors) - 1
+        self.default_column_color = self.column_colors_max - 1
 
         self.columns = {}
         self.new_columns = {}
@@ -184,14 +187,16 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
             tips (:obj:`list` of :obj:`Node`): tips of trees to display
 
         """
-        nodes = sort_in_topological_order(list(once(walk_nodes(tips))))
+        nodes = list(walk_nodes(tips, self.first_parent_only))
+        self._show_sorted_nodes(sort_in_topological_order(nodes))
+
+    def _show_sorted_nodes(self, nodes):
         for node in nodes:
             self._update(node)
             self._show_commit()
-            self.outfile.write(node.item)
-            if not self._is_commit_finished():
-                self.outfile.write('\n')
-                self._show_remainder()
+            self._show_commit_msg(node.item)
+            if node.item.endswith('\n'):
+                self._show_padding()
             self.outfile.write('\n')
 
     def _write_column(self, col, col_char):
@@ -199,7 +204,7 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
             self.buf += self.column_colors[col.color]
         self.buf += col_char
         if col.color is not None:
-            self.buf += self.column_colors[-1]
+            self.buf += self.column_colors[self.column_colors_max]
 
     def _update_state(self, state):
         self.prev_state = self.state
@@ -218,7 +223,7 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
 
     def _increment_column_color(self):
         self.default_column_color = ((self.default_column_color + 1)
-                                     % len(self.column_colors))
+                                     % self.column_colors_max)
 
     def _find_commit_color(self, commit):
         for i in range(self.num_columns):
@@ -778,6 +783,11 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
                 self.outfile.write('\n')
             self.buf = ''
 
+    def _show_oneline(self):
+        self._next_line()
+        self.outfile.write(self.buf)
+        self.buf = ''
+
     def _show_padding(self):
         self._padding_line()
         self.outfile.write(self.buf)
@@ -801,3 +811,49 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
                 break
 
         return shown
+
+    def _show_strbuf(self, msg):
+        """
+        Print a string. All lines but the first will be prefixed with the graph output.
+
+        If the string ends with a newline, the output will end after this
+        newline. A new graph line will not be printed after the final newline.
+        If the string is empty, no output will be printed.
+
+        Since the first line will not include the graph output, the caller is
+        responsible for printing this line's graph (perhaps via
+        show_commit() or show_oneline()) before calling show_strbuf().
+        """
+        # Print the string line by line,
+        # and display the graph info before each line but the first.
+        start = 0
+        while start >= 0:
+            next_start = msg.find('\n', start)
+            if next_start >= 0:
+                next_start += 1
+                self.outfile.write(msg[start:next_start])
+                if next_start < len(msg):
+                    self._show_oneline()
+            else:
+                self.outfile.write(msg[start:])
+            start = next_start
+
+    def _show_commit_msg(self, msg):
+        # Show the commit message
+        self._show_strbuf(msg)
+
+        newline_terminated = msg.endswith('\n')
+
+        # If there is more output needed for this commit, show it now
+        if not self._is_commit_finished():
+            # If msg doesn't have a terminating newline, print one now,
+            # so we can start the remainder of the graph output on a
+            # new line.
+            if not newline_terminated:
+                self.outfile.write('\n')
+
+            self._show_remainder()
+
+            # If msg ends with a newline, our output should too.
+            if newline_terminated:
+                self.outfile.write('\n')
