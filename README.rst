@@ -85,6 +85,7 @@ executable. The core functionality is:
        ]
    
        graph.show_nodes(tips)
+       
 
 Branches are kept together, like in `Git`_. The only feature which `Git`_ does
 not have is ``Graph(interleave=True)``, which alternates between parallel

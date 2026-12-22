@@ -28,7 +28,7 @@ def rewrite_literal_includes(input_filename="README.rst.in", output_filename="RE
 def _unparse_literal_includes(filename):
     rst_document, text = _parse_rst(filename)
     source_map = {node.attributes["source"]: lambda indent, node=node: _unparse_node(node, indent)
-                  for node in rst_document.traverse(docutils.nodes.literal_block) if "source" in node.attributes}
+                  for node in rst_document.findall(docutils.nodes.literal_block) if "source" in node.attributes}
     return re.sub(r"(?P<prefix>\n*)^(?P<indent>[\t ]*)\.\. include:: (?P<source>\S+).*?(?P<suffix>\n\s*)$",
                   lambda match: "{}{}{}".format(match.group("prefix"),
                                                 source_map[match.group("source")](match.group("indent")),
@@ -41,7 +41,7 @@ def _parse_rst(filename):
     with open(filename, encoding="utf-8") as document_fh:
         parser = docutils.parsers.rst.Parser()
         components = (docutils.parsers.rst.Parser,)
-        settings = docutils.frontend.OptionParser(components=components).get_default_values()
+        settings = docutils.frontend.get_default_settings(*components)
         document = docutils.utils.new_document(filename, settings=settings)
         text = document_fh.read()
         parser.parse(text, document)
