@@ -18,6 +18,7 @@ jobs:
         include:
           - {os: macos-latest, python: "3.15"}
           - {os: windows-latest, python: "3.15"}
+          - {os: ubuntu-latest, python: "pypy2.7"}
           - {os: ubuntu-latest, python: "pypy3.11"}
     runs-on: ${{ matrix.os }}
     steps:
