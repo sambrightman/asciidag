@@ -20,9 +20,10 @@ build: off
 
 install:
   - "%PYTHON%\\python.exe -m pip install -U setuptools pip wheel"
+  - "%PYTHON%\\python.exe -m pip install ."
 
 test_script:
-  - "%PYTHON%\\python.exe setup.py test"
+  - "%PYTHON%\\python.exe -m unittest discover -s tests"
 
 after_test:
   - "%PYTHON%\\python.exe setup.py sdist bdist_wheel"

@@ -15,8 +15,10 @@ before_install:
   - source virtualenvwrapper.sh
   - wipeenv
 install:
-  - pip install .
-script: python setup.py test
+  - pip install -e .
+script:
+  - pip install -U coverage
+  - coverage run --source src -m unittest discover -s tests
 after_success:
   - pip install -U coveralls codecov
   - coveralls

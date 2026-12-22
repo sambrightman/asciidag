@@ -5,4 +5,9 @@ min-public-methods=0
 max-line-length=120
 
 [MESSAGES CONTROL]
-disable=fixme
+disable=
+    consider-using-f-string,
+    fixme,
+    too-many-arguments,
+    too-many-lines,
+    too-many-positional-arguments
