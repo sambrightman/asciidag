@@ -10,4 +10,5 @@ disable=
     fixme,
     too-many-arguments,
     too-many-lines,
-    too-many-positional-arguments
+    too-many-positional-arguments,
+    too-many-public-methods

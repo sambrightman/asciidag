@@ -3,8 +3,11 @@
 
 The expected output is copied from Git. Tests are named after Git's, and the
 nodes have the parents that the commits have after running Git's setup (and
-history simplification, if any). Tests of features that depend on Git itself,
-such as boundary commits and --left-right, are omitted.
+history simplification, if any). Tests of features that we do not have are
+skipped, and pass the arguments that such a feature might use. Tests of diffs,
+signatures and command-line parsing are omitted, since they are not about graphs.
+
+With pytest, use `-m git` or `-m "not git"` to select or deselect these tests.
 """
 
 from __future__ import absolute_import, division, print_function, unicode_literals
@@ -40,8 +43,9 @@ class GitTestCase(unittest.TestCase):
     """Compares graphs with the expected output from Git."""
 
     maxDiff = None
+    from_git = True  # see conftest.py
 
-    def check_graph(self, nodes, tips, expected, colors=None, date_order=False, description='', **kwargs):
+    def check_graph(self, nodes, tips, expected, colors=None, date_order=False, description='', items=None, **kwargs):
         """Check the graph of some comma-separated tips.
 
         We have no dates, so for Git tests which use --date-order the order of
@@ -49,7 +53,7 @@ class GitTestCase(unittest.TestCase):
         """
         nodes = parse_nodes(nodes)
         for node in nodes.values():
-            node.item += description
+            node.item = (items or {}).get(node.item, node.item) + description
         output = StringIO()
         if colors is not None:
             kwargs['column_colors'] = [getattr(color, 'COLOR_' + name) for name in colors.split(', ') + ['RESET']]
@@ -240,6 +244,38 @@ INDENT = """
 43_A:
 43_B: 43_A
 41_octopus: 41_B, 42_B, 43_B
+23_B:
+24_A:
+A (visual root):
+B (child of filtered):
+D (last):
+44_C:
+45_C:
+46_A:
+28_A:
+28_B: 28_A
+28_C: 28_B
+29_A:
+29_B: 29_A
+30_A:
+30_B: 30_A
+30_C: 30_B
+31_A: 30_A
+31_B: 31_A
+32_A: 30_B
+32_B: 32_A
+30_D: 30_C, 31_B, 32_B
+30_E: 30_D
+32_C: 32_B
+32_D: 32_C
+30_F: 30_E, 32_D
+30_G: 30_F
+54_B:
+54_C: 54_B
+55_A:
+56_keep_A:
+56_keep_B: 56_keep_A
+57_keep_A:
 50_A:
 51_A: 50_A
 51_B: 51_A
@@ -296,6 +332,37 @@ class TestLog(GitTestCase):
 * second
 * initial
 """)
+
+    @unittest.skip('line_prefix is not supported')
+    def test_line_prefix(self):
+        """Test 'simple log --graph --line-prefix="123 "'."""
+        self.check_graph(LOG, 'Second', r"""
+123 * Second
+123 * sixth
+123 * fifth
+123 * fourth
+123 * third
+123 * second
+123 * initial
+""", line_prefix='123 ')
+
+    @unittest.skip('line_prefix is not supported')
+    def test_merge_line_prefix(self):
+        """Test 'log --graph --line-prefix="| | | " with merge'."""
+        self.check_graph(LOG, "Merge branch 'side'", r"""
+| | | *   Merge branch 'side'
+| | | |\
+| | | | * side-2
+| | | | * side-1
+| | | * | Second
+| | | * | sixth
+| | | * | fifth
+| | | * | fourth
+| | | |/
+| | | * third
+| | | * second
+| | | * initial
+""", line_prefix='| | | ')
 
     def test_merge(self):
         """Test 'log --graph with merge'."""
@@ -373,6 +440,69 @@ class TestLog(GitTestCase):
 * second
 * initial
 """, date_order=True)
+
+    def test_full_output(self):
+        """Test 'log --graph with full output'."""
+        items = {}
+        for name, commit in [
+                ("Merge branch 'side'", 'main\nMerge: A B'), ('side-2', 'tags/side-2'), ('side-1', 'tags/side-1'),
+                ('Second', 'main~1'), ('sixth', 'main~2'), ('fifth', 'main~3'), ('fourth', 'main~4'),
+                ('third', 'tags/side-1~1'), ('second', 'tags/side-1~2'), ('initial', 'tags/side-1~3')]:
+            items[name] = 'commit {}\nAuthor: A U Thor <author@example.com>\n\n    {}\n'.format(commit, name)
+        # The last commit is not followed by a separator.
+        items['initial'] = items['initial'].rstrip('\n')
+        self.check_graph(LOG, "Merge branch 'side'", r"""
+*   commit main
+|\  Merge: A B
+| | Author: A U Thor <author@example.com>
+| |
+| |     Merge branch 'side'
+| |
+| * commit tags/side-2
+| | Author: A U Thor <author@example.com>
+| |
+| |     side-2
+| |
+| * commit tags/side-1
+| | Author: A U Thor <author@example.com>
+| |
+| |     side-1
+| |
+* | commit main~1
+| | Author: A U Thor <author@example.com>
+| |
+| |     Second
+| |
+* | commit main~2
+| | Author: A U Thor <author@example.com>
+| |
+| |     sixth
+| |
+* | commit main~3
+| | Author: A U Thor <author@example.com>
+| |
+| |     fifth
+| |
+* | commit main~4
+|/  Author: A U Thor <author@example.com>
+|
+|       fourth
+|
+* commit tags/side-1~1
+| Author: A U Thor <author@example.com>
+|
+|     third
+|
+* commit tags/side-1~2
+| Author: A U Thor <author@example.com>
+|
+|     second
+|
+* commit tags/side-1~3
+  Author: A U Thor <author@example.com>
+
+      initial
+""", items=items)
 
 
 class TestLogGraphOctopus(GitTestCase):
@@ -1222,6 +1352,156 @@ class TestLogGraphIndentation(GitTestCase):
 * 41_A
 """, first_parent_only=True)
 
+    def test_commit_with_filtered_parent_becomes_a_visual_root(self):
+        """Test 'commit with filtered parent becomes a visual root'."""
+        self.check_graph(INDENT, '23_B, 24_A', r"""
+  * 23_B
+* 24_A
+""")
+
+    def test_filtered_parent_cascading_edge_case(self):
+        """Test 'filtered parent cascading edge case'."""
+        self.check_graph(INDENT, 'A (visual root), B (child of filtered), D (last)', r"""
+* A (visual root)
+  * B (child of filtered)
+* D (last)
+""")
+
+    def test_multiple_filtered_parents_in_sequence(self):
+        """Test 'multiple filtered parents in sequence'."""
+        self.check_graph(INDENT, '44_C, 45_C, 46_A', r"""
+* 44_C
+  * 45_C
+* 46_A
+""")
+
+    @unittest.skip('left_right is not supported')
+    def test_visual_root_indentation_with_left_right(self):
+        """Test 'visual root indentation with --left-right'."""
+        self.check_graph(INDENT, '3_A, 2_B', r"""
+  > 3_A
+< 2_B
+< 2_A
+""", left_right=('2_B', '3_A'))
+
+    @unittest.skip('left_right is not supported')
+    def test_visual_root_indentation_with_left_right_having_unrelated_commits_on_the_same_side(self):
+        """Test 'visual root indentation with --left-right having unrelated commits on the same side'."""
+        self.check_graph(INDENT, '3_A, 2_B, 1_A', r"""
+  > 3_A
+< 2_B
+ \
+  < 2_A
+> 1_A
+""", left_right=('2_B', '3_A'))
+
+    @unittest.skip('boundary is not supported')
+    def test_unrelated_boundaries_are_not_ambiguous(self):
+        """Test 'unrelated boundaries are not ambiguous'."""
+        self.check_graph(INDENT, '29_B, 28_C', r"""
+* 29_B
+| * 28_C
+| * 28_B
+| o 28_A
+o 29_A
+""", boundary=['28_A', '29_A'])
+
+    @unittest.skip('boundary is not supported')
+    def test_boundary_commits_big_test(self):
+        """Test 'boundary commits big test'."""
+        self.check_graph(INDENT, '30_G', r"""
+* 30_G
+*   30_F
+|\
+| * 32_D
+* | 30_E
+| |
+|  \
+*-. \   30_D
+|\ \ \
+| * | | 31_B
+| * | | 31_A
+* | | | 30_C
+o | | | 30_B
+|/ / /
+o / / 30_A
+ / /
+| o 32_C
+|/
+o 32_B
+""", boundary=['32_C'])
+
+    def test_max_count_treats_the_last_visible_commit_as_the_last_commit(self):
+        """Test '--max-count treats the last visible commit as the last commit'."""
+        self.check_graph(INDENT, '10_A, 9_A', r"""
+  * 10_A
+* 9_A
+""")
+
+    def test_max_count_1_shows_a_single_root_without_indentation(self):
+        """Test '--max-count=1 shows a single root without indentation'."""
+        self.check_graph(INDENT, '10_A', r"""
+* 10_A
+""")
+
+    def test_max_count_oldest_indents_visual_roots(self):
+        """Test '--max-count-oldest indents visual roots'."""
+        self.check_graph(INDENT, '10_A, 9_A, 8_A', r"""
+* 10_A
+  * 9_A
+* 8_A
+""")
+
+    def test_author_skipped_parent_makes_a_visual_root(self):
+        """Test '--author skipped parent makes a visual root'."""
+        self.check_graph(INDENT, '54_C, 55_A', r"""
+* 54_C
+ \
+  * 54_B
+* 55_A
+""")
+
+    def test_grep_skipped_parent_makes_a_visual_root(self):
+        """Test '--grep skipped parent makes a visual root'."""
+        self.check_graph(INDENT, '56_keep_B, 57_keep_A', r"""
+* 56_keep_B
+ \
+  * 56_keep_A
+* 57_keep_A
+""")
+
+    def test_log_graphindent_config_disables_indentation(self):
+        """Test 'log.graphIndent config disables indentation'."""
+        self.check_graph(INDENT, '67_A, 66_A, 65_A, 64_A, 63_A, 62_A, 61_A, 60_A, 59_A, 58_B', r"""
+* 67_A
+* 66_A
+* 65_A
+* 64_A
+* 63_A
+* 62_A
+* 61_A
+* 60_A
+* 59_A
+* 58_B
+* 58_A
+""", no_graph_indent=True)
+
+    def test_graph_indent_forces_indentation_when_graph_indent_is_unset(self):
+        """Test '--graph-indent forces indentation when graph.indent is unset'."""
+        self.check_graph(INDENT, '67_A, 66_A, 65_A, 64_A, 63_A, 62_A, 61_A, 60_A, 59_A, 58_B', r"""
+* 67_A
+  * 66_A
+    * 65_A
+      * 64_A
+* 63_A
+  * 62_A
+    * 61_A
+      * 60_A
+  * 59_A
+* 58_B
+* 58_A
+""", no_graph_indent=False)
+
     def test_two_unrelated_merges(self):
         """Test 'two unrelated merges'."""
         self.check_graph(INDENT, '52_B, 50_B', r"""
@@ -1422,6 +1702,31 @@ class TestRevListGraphSimplifyHistory(GitTestCase):
 * A1
 """)
 
+    def test_graph_simplify_by_decoration(self):
+        """Test '--graph --simplify-by-decoration'."""
+        self.check_graph(SIMPLIFY, 'A7', r"""
+* A7
+*   A6
+|\
+| * C4
+| * C3
+* | A5
+| |
+|  \
+*-. | A4
+|\ \|
+| | * C2
+| | * C1
+| * | B2
+| * | B1
+* | | A3
+| |/
+|/|
+* | A2
+|/
+* A1
+""")
+
     def test_graph_simplify_by_decoration_prune_branch_b(self):
         """Test '--graph --simplify-by-decoration prune branch B'."""
         self.check_graph(NO_B, 'A7', r"""
@@ -1524,6 +1829,31 @@ class TestRevListGraphSimplifyHistory(GitTestCase):
 | * B1
 * A3
 """)
+
+    @unittest.skip('boundary is not supported')
+    def test_graph_boundary_not_c3(self):
+        """Test '--graph --boundary ^C3'."""
+        self.check_graph(SIMPLIFY, 'A7', r"""
+* A7
+*   A6
+|\
+| * C4
+* | A5
+| |
+|  \
+*-. \   A4
+|\ \ \
+| * | | B2
+| * | | B1
+* | | | A3
+o | | | A2
+|/ / /
+o / / A1
+ / /
+| o C3
+|/
+o C2
+""", boundary=['C3'])
 
 
 if __name__ == '__main__':
