@@ -7,7 +7,7 @@ history simplification, if any). Tests of features that we do not have are
 skipped, and pass the arguments that such a feature might use. Tests of diffs,
 signatures and command-line parsing are omitted, since they are not about graphs.
 
-With pytest, use `-m git` or `-m "not git"` to select or deselect these tests.
+With pytest, use `-m git` to select these tests or `-m asciidag` for the others.
 """
 
 from __future__ import absolute_import, division, print_function, unicode_literals

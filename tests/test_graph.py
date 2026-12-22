@@ -78,6 +78,42 @@ class TestGraph(unittest.TestCase):
   body
 """, draw([tip]))
 
+    def test_non_string_items(self):
+        """Test that items are converted to strings."""
+        tip = Node(1, parents=[Node(None), Node(('a', 2.5)), Node('b')])
+        self.assertEqual(r"""*-.   1
+|\ \
+| | * b
+| * {}
+* None
+""".format(('a', 2.5)), draw([tip]))
+
+    def test_interleave(self):
+        """Test that parallel branches can be interleaved, unlike in Git."""
+        root = Node('root')
+        tip = Node('tip', parents=[
+            Node('a1', parents=[Node('a2', parents=[root])]),
+            Node('b1', parents=[Node('b2', parents=[root])]),
+        ])
+        self.assertEqual(r"""*   tip
+|\
+| * b1
+| * b2
+* | a1
+* | a2
+|/
+* root
+""", draw([tip]))
+        self.assertEqual(r"""*   tip
+|\
+* | a1
+| * b1
+* | a2
+| * b2
+|/
+* root
+""", draw([tip], interleave=True))
+
     def test_many_paths(self):
         """Test that nodes are only walked once, and without recursion."""
         tip = Node('root')

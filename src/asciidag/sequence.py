@@ -19,11 +19,14 @@ def walk_nodes(nodes, first_parent_only=False):
         queue.extend(list(node.parents)[:1] if first_parent_only else node.parents)
 
 
-def sort_in_topological_order(nodes):
+def sort_in_topological_order(nodes, interleave=False):  # noqa: C901
     """Iterate over nodes in topological order.
 
     This is Git's REV_SORT_IN_GRAPH_ORDER: lines of history are kept
     together, rather than being interleaved.
+
+    Git has no equivalent of interleave, which uses a FIFO queue instead of
+    a LIFO one.
     """
     in_degree = defaultdict(lambda: 0)
 
@@ -42,14 +45,14 @@ def sort_in_topological_order(nodes):
     # Tips are nodes not reachable from any other node in the list
     #
     # The tips serve as a starting set for the work queue.
-    queue = [node for node in nodes if in_degree[node] == 1]
+    tips = [node for node in nodes if in_degree[node] == 1]
 
     # The queue is LIFO but the initial tips need to be shown in the
     # order given.
-    queue.reverse()
+    queue = deque(tips if interleave else reversed(tips))
 
     while queue:
-        node = queue.pop()
+        node = queue.popleft() if interleave else queue.pop()
         for parent in node.parents:
             if in_degree[parent] == 0:
                 continue

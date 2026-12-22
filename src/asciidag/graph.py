@@ -261,7 +261,8 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
                  use_color=True,
                  column_colors=None,
                  graph_max_lanes=0,
-                 no_graph_indent=False):
+                 no_graph_indent=False,
+                 interleave=False):
         """Create a state machine for parsing and displaying graph nodes.
 
         Args:
@@ -272,6 +273,7 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
                 The last entry is not used as a color, but to reset the color after each column.
             graph_max_lanes (:obj:`int`): maximum number of lanes to draw, the rest being truncated. No limit if <= 0.
             no_graph_indent (:obj:`bool`): do not indent nodes without parents to separate them from unrelated nodes.
+            interleave (:obj:`bool`): alternate between parallel branches, instead of showing each together like Git.
         """
         self.commit = None
         self.buf = ''
@@ -283,6 +285,7 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
         self.first_parent_only = first_parent_only
         self.graph_max_lanes = graph_max_lanes
         self.no_graph_indent = no_graph_indent
+        self.interleave = interleave
         self.use_color = use_color
         if column_colors is None:
             self.column_colors = COLUMN_COLORS_ANSI
@@ -334,7 +337,7 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
 
         """
         nodes = list(walk_nodes(tips, self.first_parent_only))
-        self._show_sorted_nodes(sort_in_topological_order(nodes))
+        self._show_sorted_nodes(sort_in_topological_order(nodes, self.interleave))
 
     def _show_sorted_nodes(self, nodes):
         nodes = iter(nodes)
@@ -344,8 +347,12 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
             self.lookahead.extend(islice(nodes, 1))
             self._update(node)
             self._show_commit()
-            self._show_commit_msg(node.item)
-            if node.item.endswith('\n'):
+            item = node.item
+            # In Python 2, these are the byte and Unicode string types
+            if not isinstance(item, (str, type(''))):
+                item = type('')(item)
+            self._show_commit_msg(item)
+            if item.endswith('\n'):
                 self._show_padding()
             self.outfile.write('\n')
 

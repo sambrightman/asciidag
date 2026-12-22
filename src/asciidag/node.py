@@ -15,7 +15,7 @@ class Node(object):  # pylint: disable=bad-option-value,useless-object-inheritan
         """Construct a node with given parents.
 
         Args:
-            item (:obj:) item contained in the node.
+            item (:obj:) item contained in the node. If it is not a string, it is converted to one to be shown.
             parents (:obj:`list` of :obj:) parents of the item, if any.
         """
         self.item = item

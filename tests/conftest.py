@@ -7,7 +7,9 @@ import pytest
 
 
 def pytest_collection_modifyitems(items):
-    """Mark the tests which come from Git."""
+    """Mark the tests by whether they come from Git."""
     for item in items:
         if getattr(item.cls, 'from_git', False):
             item.add_marker(pytest.mark.git)
+        else:
+            item.add_marker(pytest.mark.asciidag)
