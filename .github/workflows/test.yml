@@ -1,0 +1,61 @@
+name: Test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - {os: macos-latest, python: "3.15"}
+          - {os: windows-latest, python: "3.15"}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install .
+      - run: python -m unittest discover -s tests
+
+  # Versions which setup-python no longer provides
+  test-old:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["2.7", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # enum34 is our only dependency, and only before Python 3.4
+      - run: >
+          python3 -m pip download --no-deps --only-binary :all:
+          --python-version 2.7 --dest enum34 enum34
+        if: matrix.python == '2.7' || matrix.python == '3.3'
+      - run: unzip -q enum34/*.whl -d enum34
+        if: matrix.python == '2.7' || matrix.python == '3.3'
+      - run: >
+          docker run --rm -v "$PWD:/src" -w /src
+          -e PYTHONPATH=/src/src${{ (matrix.python == '2.7' || matrix.python == '3.3') && ':/src/enum34' || '' }}
+          python:${{ matrix.python }} python -m unittest discover -s tests
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -e .[dev] setuptools
+      - run: python -m pytest
+      - run: flake8 src tests setup.py examples
+      - run: pylint src tests

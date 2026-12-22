@@ -1,23 +1,11 @@
 asciidag - draw DAGs as ASCII art
 =================================
 
-|build-status| |win-build-status| |coveralls-coverage| |codecov-coverage| |pypi-version| |pypi-wheel|
+|build-status| |pypi-version| |pypi-wheel|
 
-.. |build-status| image:: https://travis-ci.org/sambrightman/asciidag.svg?branch=master
-    :target: https://travis-ci.org/sambrightman/asciidag
-    :alt: Travis CI status
-
-.. |win-build-status| image:: https://ci.appveyor.com/api/projects/status/t4dv71xsfcifk8mg/branch/master?svg=true
-    :target: https://ci.appveyor.com/project/sambrightman/asciidag
-    :alt: AppVeyor CI status
-
-.. |coveralls-coverage| image:: https://coveralls.io/repos/github/sambrightman/asciidag/badge.svg?branch=master
-    :target: https://coveralls.io/github/sambrightman/asciidag?branch=master
-    :alt: Coveralls coverage
-
-.. |codecov-coverage| image:: https://codecov.io/gh/sambrightman/asciidag/branch/master/graph/badge.svg?token=tHv0ZDOJKA
-    :target: https://codecov.io/gh/sambrightman/asciidag
-    :alt: Codecov coverage
+.. |build-status| image:: https://github.com/sambrightman/asciidag/actions/workflows/test.yml/badge.svg?branch=master
+    :target: https://github.com/sambrightman/asciidag/actions/workflows/test.yml
+    :alt: GitHub Actions status
 
 .. |pypi-version| image:: https://img.shields.io/pypi/v/asciidag
     :target: https://pypi.org/project/asciidag/

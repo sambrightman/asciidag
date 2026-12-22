@@ -1,5 +1,4 @@
 'commit' -> 'node'
-add macOS CI
 add more flake8/pylint plugins
 add setup_requires setuptools version that supports environment specifiers? wheel? pyproject.toml
   v20.10.0?
