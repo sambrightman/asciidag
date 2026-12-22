@@ -22,8 +22,8 @@ Changelog
 * Fix exponential time and recursion errors on large graphs, and raise
   ``ValueError`` for cycles.
 * Remove ``sequence.once()``; ``sequence.walk_nodes()`` has no duplicates.
-* Supported Python versions are 2.7 and 3.1+. Python 2.6 and 3.0 were claimed
-  but did not work completely.
+* Supported Python versions are 2.7 and 3.3+. Python 2.6 and 3.0-3.2 are
+  best-effort: they work with this release, but are not tested automatically.
 * Tests only need the standard library. Development tools need Python 3.10+.
 
 

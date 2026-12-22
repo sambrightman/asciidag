@@ -33,7 +33,7 @@ class Node(object):  # pylint: disable=bad-option-value,useless-object-inheritan
 
     def __repr__(self):
         """Return the unambiguous representation of the node."""
-        return "{}({}, parents={})".format(self.__class__.__name__, repr(self.item), repr(self.parents))
+        return "{0}({1}, parents={2})".format(self.__class__.__name__, repr(self.item), repr(self.parents))
 
     @staticmethod
     def from_dict(dct):

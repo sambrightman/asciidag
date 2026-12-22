@@ -1035,7 +1035,7 @@ class Graph(object):  # pylint: disable=too-many-instance-attributes,bad-option-
             # the graph much more legible, since whenever branches
             # cross, only one is moving directions.
             assert target * 2 <= i, \
-                'position {} targetting column {}'.format(i, target * 2)
+                'position {0} targetting column {1}'.format(i, target * 2)
 
             if target * 2 == i:
                 # This column is already in the correct place

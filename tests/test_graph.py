@@ -6,6 +6,7 @@ from __future__ import absolute_import, division, print_function, unicode_litera
 import unittest
 from io import StringIO
 
+import backfill  # noqa: F401 pylint: disable=unused-import
 from asciidag.graph import Graph
 from asciidag.node import Node
 
@@ -50,18 +51,18 @@ class TestGraph(unittest.TestCase):
 
     def test_large_octopus(self):
         """Test the nodes from issue #10."""
-        roots = [Node('N{}'.format(i)) for i in range(1, 27)]
+        roots = [Node('N{0}'.format(i)) for i in range(1, 27)]
         n27 = Node('N27', parents=roots)
         n30 = Node('N30', parents=[Node('N28', parents=[n27]), Node('N29', parents=[n27])])
         merges = []
         for i in (31, 34, 37):
-            first = Node('N{}'.format(i), parents=[n30])
-            second = Node('N{}'.format(i + 1), parents=[first])
-            merges.append(Node('N{}'.format(i + 2), parents=[second, first]))
+            first = Node('N{0}'.format(i), parents=[n30])
+            second = Node('N{0}'.format(i + 1), parents=[first])
+            merges.append(Node('N{0}'.format(i + 2), parents=[second, first]))
         n40 = Node('N40', parents=roots + merges)
         lines = draw([Node('N41', parents=[n40, n27])]).splitlines()
         shown = [line.split()[-1] for line in lines if '*' in line]
-        self.assertEqual(sorted('N{}'.format(i) for i in range(1, 42)), sorted(shown))
+        self.assertEqual(sorted('N{0}'.format(i) for i in range(1, 42)), sorted(shown))
 
     def test_multiline_items(self):
         """Test that lines after the first are prefixed with the graph."""
@@ -84,7 +85,7 @@ class TestGraph(unittest.TestCase):
         self.assertEqual(r"""*-.   1
 |\ \
 | | * b
-| * {}
+| * {0}
 * None
 """.format(('a', 2.5)), draw([tip]))
 

@@ -29,7 +29,7 @@ def main():
         raise RuntimeError("Cannot find metadata information")
 
     with open("README.rst", encoding="utf-8") as readme_file:
-        relative_path = "{}/master/".format(urlparse(metadata["url"]).path)
+        relative_path = "{0}/master/".format(urlparse(metadata["url"]).path)
         image_base_url = urljoin("https://raw.githubusercontent.com/", relative_path)
         readme = rewrite_relative_images(image_base_url, readme_file.read())
 
@@ -59,7 +59,7 @@ def main():
         package_dir={"": "src"},
         include_package_data=True,
         zip_safe=False,
-        python_requires=">=2.7, !=3.0.*",
+        python_requires=">=2.6",
         install_requires=[
             "enum34; python_version<'3.4'",
         ],
@@ -75,8 +75,6 @@ def main():
             "Programming Language :: Python :: 2",
             "Programming Language :: Python :: 2.7",
             "Programming Language :: Python :: 3",
-            "Programming Language :: Python :: 3.1",
-            "Programming Language :: Python :: 3.2",
             "Programming Language :: Python :: 3.3",
             "Programming Language :: Python :: 3.4",
             "Programming Language :: Python :: 3.5",

@@ -16,6 +16,7 @@ import re
 import unittest
 from io import StringIO
 
+import backfill  # noqa: F401 pylint: disable=unused-import
 from asciidag import color
 from asciidag.graph import Graph
 from asciidag.node import Node
@@ -35,7 +36,7 @@ def parse_nodes(text):
 def decode_color(text):
     """Replace color codes with names, like Git's test_decode_color."""
     for name in COLOR_NAMES:
-        text = text.replace(getattr(color, 'COLOR_' + name), '<{}>'.format(name))
+        text = text.replace(getattr(color, 'COLOR_' + name), '<{0}>'.format(name))
     return text
 
 
@@ -448,7 +449,7 @@ class TestLog(GitTestCase):
                 ("Merge branch 'side'", 'main\nMerge: A B'), ('side-2', 'tags/side-2'), ('side-1', 'tags/side-1'),
                 ('Second', 'main~1'), ('sixth', 'main~2'), ('fifth', 'main~3'), ('fourth', 'main~4'),
                 ('third', 'tags/side-1~1'), ('second', 'tags/side-1~2'), ('initial', 'tags/side-1~3')]:
-            items[name] = 'commit {}\nAuthor: A U Thor <author@example.com>\n\n    {}\n'.format(commit, name)
+            items[name] = 'commit {0}\nAuthor: A U Thor <author@example.com>\n\n    {1}\n'.format(commit, name)
         # The last commit is not followed by a separator.
         items['initial'] = items['initial'].rstrip('\n')
         self.check_graph(LOG, "Merge branch 'side'", r"""
