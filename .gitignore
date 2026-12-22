@@ -4,6 +4,8 @@
 .DS_Store
 .cache
 .coverage
+coverage.lcov
+coverage.xml
 .eggs
 __pycache__
 build
