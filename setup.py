@@ -29,34 +29,21 @@ def main():
         raise RuntimeError("Cannot find metadata information")
 
     with open("README.rst", encoding="utf-8") as readme_file:
-        relative_path = "{}/master/".format(urlparse(metadata["url"]).path)
+        relative_path = "{0}/master/".format(urlparse(metadata["url"]).path)
         image_base_url = urljoin("https://raw.githubusercontent.com/", relative_path)
         readme = rewrite_relative_images(image_base_url, readme_file.read())
 
-    tests_require = [
-        "astroid<2; python_version<'2.7' or (python_version>='3' and python_version<'3.4')",
+    # The tests only need the standard library, so that they can run on Python
+    # versions for which there are no secure releases of the development tools.
+    dev_require = [
+        "bump2version",
         "docutils",
-        "flake8; (python_version>='2.7' and python_version<'3') or python_version>='3.4'",
-        "flake8<3.8; python_version<'2.7' or (python_version>='3' and python_version<'3.4')",
-        "flake8_docstrings",
-        "isort<5",
-        "more-itertools<6",
-        "pydocstyle<4",
-        "pylint-venv<2",
-        "pylint<2; python_version<'3.5'",
-        "pylint>=2; python_version>='3.5'",
-        "pyparsing<3",
-        "pytest-cov; (python_version>='2.7' and python_version<'3') or python_version>='3.4'",
-        "pytest-cov<2.6; python_version<'2.7' or (python_version>='3' and python_version<'3.4')",
-        "pytest-flake8; (python_version>='2.7' and python_version<'3') or python_version>='3.4'",
-        "pytest-flake8<0.9; python_version<'2.7' or (python_version>='3' and python_version<'3.4')",
-        "pytest-pylint<0.10; python_version<'2.7' or (python_version>='3' and python_version<'3.4')",
-        "pytest-pylint<0.15; (python_version>='2.7' and python_version<'3') or python_version>='3.4'",
-        "pytest<3; python_version<'2.7' or (python_version>='3' and python_version<'3.4')",
-        "pytest<5; (python_version>='2.7' and python_version<'3') or python_version>='3.4'",
-        "typed_ast<1.3; python_version>='3' and python_version<'3.5'",
-        "typing<3.7; python_version>='3' and python_version<'3.5'",
-        "zipp<3",
+        "flake8",
+        "flake8-docstrings",
+        "pylint",
+        "pytest>=9.0.3",
+        "pytest-cov",
+        "twine",
     ]
 
     setup(
@@ -72,18 +59,12 @@ def main():
         package_dir={"": "src"},
         include_package_data=True,
         zip_safe=False,
-        setup_requires=[
-            "pytest-runner",
-        ],
+        python_requires=">=2.6",
         install_requires=[
             "enum34; python_version<'3.4'",
         ],
-        tests_require=tests_require,
         extras_require={
-            "dev": tests_require + [
-                "bump2version",
-                "twine",
-            ],
+            "dev": [requirement + "; python_version>='3.10'" for requirement in dev_require],
         },
         license=metadata["license"],
         classifiers=[
@@ -92,12 +73,8 @@ def main():
             "Intended Audience :: Developers",
             "License :: OSI Approved :: GNU General Public License v2 (GPLv2)",
             "Programming Language :: Python :: 2",
-            "Programming Language :: Python :: 2.6",
             "Programming Language :: Python :: 2.7",
             "Programming Language :: Python :: 3",
-            "Programming Language :: Python :: 3.0",
-            "Programming Language :: Python :: 3.1",
-            "Programming Language :: Python :: 3.2",
             "Programming Language :: Python :: 3.3",
             "Programming Language :: Python :: 3.4",
             "Programming Language :: Python :: 3.5",
@@ -105,6 +82,12 @@ def main():
             "Programming Language :: Python :: 3.7",
             "Programming Language :: Python :: 3.8",
             "Programming Language :: Python :: 3.9",
+            "Programming Language :: Python :: 3.10",
+            "Programming Language :: Python :: 3.11",
+            "Programming Language :: Python :: 3.12",
+            "Programming Language :: Python :: 3.13",
+            "Programming Language :: Python :: 3.14",
+            "Programming Language :: Python :: 3.15",
             "Programming Language :: Python :: Implementation :: CPython",
             "Programming Language :: Python :: Implementation :: PyPy",
             "Topic :: Software Development",

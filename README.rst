@@ -1,15 +1,11 @@
 asciidag - draw DAGs as ASCII art
 =================================
 
-|build-status| |win-build-status| |coveralls-coverage| |codecov-coverage| |pypi-version| |pypi-wheel|
+|build-status| |coveralls-coverage| |codecov-coverage| |pypi-version| |pypi-wheel|
 
-.. |build-status| image:: https://travis-ci.org/sambrightman/asciidag.svg?branch=master
-    :target: https://travis-ci.org/sambrightman/asciidag
-    :alt: Travis CI status
-
-.. |win-build-status| image:: https://ci.appveyor.com/api/projects/status/t4dv71xsfcifk8mg/branch/master?svg=true
-    :target: https://ci.appveyor.com/project/sambrightman/asciidag
-    :alt: AppVeyor CI status
+.. |build-status| image:: https://github.com/sambrightman/asciidag/actions/workflows/test.yml/badge.svg?branch=master
+    :target: https://github.com/sambrightman/asciidag/actions/workflows/test.yml
+    :alt: GitHub Actions status
 
 .. |coveralls-coverage| image:: https://coveralls.io/repos/github/sambrightman/asciidag/badge.svg?branch=master
     :target: https://coveralls.io/github/sambrightman/asciidag?branch=master
@@ -89,13 +85,23 @@ executable. The core functionality is:
        ]
    
        graph.show_nodes(tips)
+       
+
+Branches are kept together, like in `Git`_. The only feature which `Git`_ does
+not have is ``Graph(interleave=True)``, which alternates between parallel
+branches instead.
 
 Output:
 
 .. image:: images/demo.png?raw=true
    :alt: Demonstration screenshot
 
-:copyright: © 2016 Sam Brightman
+Output with ``Graph(interleave=True)``:
+
+.. image:: images/demo-interleave.png?raw=true
+   :alt: Demonstration screenshot with interleaved branches
+
+:copyright: © 2016-2026 Sam Brightman
 :license: GNU General Public License v2.0, see LICENSE for more details.
 
 .. _virtual environment: http://docs.python-guide.org/en/latest/dev/virtualenvs

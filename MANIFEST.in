@@ -11,11 +11,7 @@ include AUTHORS.rst
 include CHANGELOG.rst
 include LICENSE
 include README.rst
-include pyproject.toml
 
-include appveyor.yml
-include .github
-include .travis.yml
-include tox.ini
+graft .github
 
 global-exclude *.py[cod] __pycache__/* *.so *.dylib

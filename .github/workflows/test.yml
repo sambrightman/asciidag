@@ -1,0 +1,85 @@
+name: Test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - {os: macos-latest, python: "3.15"}
+          - {os: windows-latest, python: "3.15"}
+          - {os: ubuntu-latest, python: "pypy2.7"}
+          - {os: ubuntu-latest, python: "pypy3.11"}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install .
+      - run: python -m unittest discover -s tests
+
+  # Versions which setup-python no longer provides
+  test-old:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["2.7", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # enum34 is our only dependency, and only before Python 3.4
+      - run: >
+          python3 -m pip download --no-deps --only-binary :all:
+          --python-version 2.7 --dest enum34 enum34
+        if: matrix.python == '2.7' || matrix.python == '3.3'
+      - run: unzip -q enum34/*.whl -d enum34
+        if: matrix.python == '2.7' || matrix.python == '3.3'
+      - run: >
+          docker run --rm -v "$PWD:/src" -w /src
+          -e PYTHONPATH=/src/src${{ (matrix.python == '2.7' || matrix.python == '3.3') && ':/src/enum34' || '' }}
+          python:${{ matrix.python }} python -m unittest discover -s tests
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -e .[dev] setuptools
+      - run: flake8 src tests setup.py examples
+      - run: pylint src tests
+      - name: Check that README.rst is up-to-date
+        run: python scripts/rewrite_literal_includes.py && git diff --exit-code README.rst
+
+  coverage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # to authenticate with Codecov
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -e .[dev]
+      - run: python -m pytest --cov-report lcov --cov-report xml --cov-report term-missing
+      - uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329  # v2.3.8
+        with:
+          file: coverage.lcov
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+        with:
+          files: coverage.xml
+          # Forks cannot get an OIDC token, but do not need one
+          use_oidc: ${{ !github.event.pull_request.head.repo.fork }}
